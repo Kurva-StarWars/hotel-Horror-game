@@ -29,7 +29,7 @@ function init(){
 }
 function buildHand(){hand=new THREE.Group();camera.add(hand);hand.position.set(.39,-.35,-.62);let sleeve=new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.38),mat(0x25282b));sleeve.position.set(0,-.08,.12);hand.add(sleeve);let palm=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.19),mat(0x9b755d));palm.position.set(0,.01,-.08);hand.add(palm);let tube=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.34,14),mat(0x202426,.3,.7));tube.rotation.x=Math.PI/2;tube.position.set(0,.07,-.2);hand.add(tube);flash=new THREE.SpotLight(0xffe6bd,3.4,25,Math.PI/7,.4,1.4);flash.position.set(0,.07,-.36);flash.target.position.set(0,0,-8);hand.add(flash,flash.target)}
 let props=[],monsterGroup=null,doorMesh=null,elevatorMesh=null,keyMesh=null,puzzleMesh=null,roofEdge=null;
-function clearFloor(){for(const o of props)scene.remove(o);props=[];if(monsterGroup)scene.remove(monsterGroup);monsterGroup=null;scene.children.filter(o=>o.userData.floorLight).forEach(o=>scene.remove(o));}
+function clearFloor(){for(const o of props)if(o)scene.remove(o);props=[];if(monsterGroup)scene.remove(monsterGroup);monsterGroup=null;scene.children.filter(o=>o.userData.floorLight).forEach(o=>scene.remove(o));}
 function add(o){scene.add(o);props.push(o);return o}
 function buildFloor(i){
  if(maskObject && maskObject.parent) maskObject.parent.remove(maskObject); clearFloor();const f=floors[i];scene.background=new THREE.Color(i===5?0x141923:0x09090b);scene.fog=new THREE.FogExp2(i===5?0x171d28:0x09090b,i===5?.012:.03);
@@ -119,7 +119,29 @@ function update(dt){
  if(activeFloor===5&&camera.position.z<-10&&!dead)roofFinal();
 }
 function triggerScare(){if(dead)return;dead=true;playing=false;document.exitPointerLock?.();$('hud').classList.add('hidden');$('scareName').textContent=floors[activeFloor].monster+' — '+floors[activeFloor].scare;$('scareFace').textContent=['◉','♟','◒','☻','♜','☠'][activeFloor];$('jumpscare').classList.remove('hidden');sound(45,.9,'sawtooth',.16);setTimeout(()=>{$('jumpscare').classList.add('hidden');$('cinemaTag').textContent='YOU WERE NEVER CHECKED OUT';$('cinemaTitle').textContent='ROOM '+String(407+activeFloor);$('cinemaText').textContent='Тьма снова поглотила коридор. Отель изменился, но твоя история ещё не закончена.';$('cinema').classList.remove('hidden');cinemaNext=()=>{dead=false;playing=true;buildFloor(activeFloor);renderer.domElement.requestPointerLock()};},1500)}
-function roofFinal(){if(dead)return;dead=true;playing=false;document.exitPointerLock?.();$('hud').classList.add('hidden');$('cinemaTag').textContent='THE ROOFTOP · FINAL CUTSCENE';$('cinemaTitle').textContent='ONE LAST LOOK';$('cinemaText').textContent='Ты подходишь к самому краю крыши. Внизу раскинулся ночной город. Ветер стихает. На мгновение кажется, что всё закончилось...';$('cinema').classList.remove('hidden');cinemaNext=()=>{setTimeout(()=>{ $('cinemaTag').textContent='BEHIND YOU';$('cinemaTitle').textContent='FOOTSTEPS';$('cinemaText').textContent='Шаг. Ещё один. Ты медленно оборачиваешься. Последний гость стоит совсем близко.';cinemaNext=()=>{ $('cinema').classList.add('hidden');$('jumpscare').classList.remove('hidden');$('scareFace').textContent='☠';$('scareName').textContent='THE LAST GUEST';sound(38,1.2,'sawtooth',.2);setTimeout(()=>{ $('jumpscare').classList.add('hidden');$('cinema').classList.remove('hidden');$('cinemaTag').textContent='FINAL MOMENT';$('cinemaTitle').textContent='THE FALL';$('cinemaText').textContent='Монстр толкает тебя в спину. Ноги отрываются от крыши. Отель исчезает над головой. Ты падаешь в темноту...';cinemaNext=()=>{$('cinema').classList.add('hidden');$('ending').classList.remove('hidden')};},1800)};};};
+function roofFinal(){
+ if(dead)return;
+ dead=true;playing=false;document.exitPointerLock?.();$('hud').classList.add('hidden');
+ $('cinemaTag').textContent='THE ROOFTOP · FINAL CUTSCENE';$('cinemaTitle').textContent='ONE LAST LOOK';
+ $('cinemaText').textContent='Ты подходишь к самому краю крыши. Внизу раскинулся ночной город. Ветер стихает. На мгновение кажется, что всё закончилось...';
+ $('cinema').classList.remove('hidden');
+ cinemaNext=()=>{
+  setTimeout(()=>{
+   $('cinemaTag').textContent='BEHIND YOU';$('cinemaTitle').textContent='FOOTSTEPS';
+   $('cinemaText').textContent='Шаг. Ещё один. Ты медленно оборачиваешься. Последний гость стоит совсем близко.';
+   cinemaNext=()=>{
+    $('cinema').classList.add('hidden');$('jumpscare').classList.remove('hidden');$('scareFace').textContent='☠';
+    $('scareName').textContent='THE LAST GUEST';sound(38,1.2,'sawtooth',.2);
+    setTimeout(()=>{
+     $('jumpscare').classList.add('hidden');$('cinema').classList.remove('hidden');
+     $('cinemaTag').textContent='FINAL MOMENT';$('cinemaTitle').textContent='THE FALL';
+     $('cinemaText').textContent='Монстр толкает тебя в спину. Ноги отрываются от крыши. Отель исчезает над головой. Ты падаешь в темноту...';
+     cinemaNext=()=>{$('cinema').classList.add('hidden');$('ending').classList.remove('hidden')};
+    },1800);
+   };
+  },1800);
+ };
+}
 function pause(){paused=!paused;if(paused){document.exitPointerLock?.();$('pause').classList.remove('hidden')}else{$('pause').classList.add('hidden');renderer.domElement.requestPointerLock()}}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(playing&&!paused&&!dead)update(dt);renderer.render(scene,camera)}
